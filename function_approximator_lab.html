@@ -1,0 +1,659 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Function Approximator Lab</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;500;600&family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
+<script src="https://cdnjs.cloudflare.com/ajax/libs/mathjs/12.4.3/math.min.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/Chart.js/4.4.4/chart.umd.min.js"></script>
+<style>
+  :root{
+    --bg:#EEF1F5;
+    --paper:#F5F7FA;
+    --panel:#FFFFFF;
+    --ink:#101826;
+    --muted:#5B6472;
+    --faint:#8A93A1;
+    --line:#DCE2E9;
+    --accent:#0D9488;      /* teal — prediction / primary */
+    --accent-dark:#0B7A70;
+    --accent2:#F59E0B;     /* amber — loss / secondary highlight */
+    --danger:#DC2626;
+    --scope-bg:#0F1720;
+    --scope-fg:#5EEAD4;
+    --radius:10px;
+  }
+  *{box-sizing:border-box;}
+  body{
+    margin:0;
+    background:var(--bg);
+    background-image:
+      linear-gradient(var(--line) 1px, transparent 1px),
+      linear-gradient(90deg, var(--line) 1px, transparent 1px);
+    background-size: 28px 28px;
+    background-position: -1px -1px;
+    color:var(--ink);
+    font-family:'Inter', sans-serif;
+    -webkit-font-smoothing:antialiased;
+  }
+  .app{ max-width:1180px; margin:0 auto; padding:32px 20px 64px; }
+
+  .hero{ margin-bottom:28px; }
+  .eyebrow{
+    font-family:'IBM Plex Mono', monospace;
+    font-size:12px; letter-spacing:.14em; color:var(--accent-dark);
+    font-weight:600; margin-bottom:8px;
+  }
+  h1{ font-size:32px; margin:0 0 8px; letter-spacing:-0.01em; font-weight:700; }
+  .sub{ margin:0; max-width:640px; color:var(--muted); font-size:15px; line-height:1.55; }
+  .sub code{ font-family:'IBM Plex Mono', monospace; background:#fff; border:1px solid var(--line); padding:1px 5px; border-radius:5px; font-size:13px; }
+
+  .layout{ display:grid; grid-template-columns:300px 1fr; gap:22px; align-items:start; }
+  @media (max-width:900px){ .layout{ grid-template-columns:1fr; } }
+
+  .panel{
+    background:var(--panel);
+    border:1px solid var(--line);
+    border-radius:var(--radius);
+    box-shadow:0 1px 2px rgba(16,24,38,0.04);
+  }
+
+  /* ---- controls ---- */
+  .controls{ padding:18px; display:flex; flex-direction:column; gap:20px; }
+  .csection{ display:flex; flex-direction:column; gap:12px; }
+  .csection + .csection{ padding-top:18px; border-top:1px dashed var(--line); }
+  .clabel{
+    font-family:'IBM Plex Mono', monospace;
+    font-size:11px; letter-spacing:.1em; text-transform:uppercase;
+    color:var(--faint); font-weight:600;
+  }
+  .field{ display:flex; flex-direction:column; gap:5px; }
+  .field label{ font-size:12.5px; font-weight:600; color:var(--ink); display:flex; justify-content:space-between; }
+  .field label .val{ font-family:'IBM Plex Mono', monospace; color:var(--accent-dark); font-weight:600; }
+  .hint{ font-size:11.5px; color:var(--faint); line-height:1.4; margin:0; }
+
+  input[type=text], select, input[type=number]{
+    width:100%; padding:8px 10px; border:1px solid var(--line); border-radius:7px;
+    font-family:'IBM Plex Mono', monospace; font-size:12.5px; background:var(--paper); color:var(--ink);
+  }
+  input[type=text]:focus, select:focus, input[type=number]:focus{ outline:2px solid var(--accent); outline-offset:1px; }
+  input[type=range]{ width:100%; accent-color:var(--accent); }
+
+  .row2{ display:grid; grid-template-columns:1fr 1fr; gap:8px; }
+
+  .err{ display:none; font-size:12px; color:var(--danger); font-family:'IBM Plex Mono', monospace; }
+
+  .btn{
+    font-family:'Inter', sans-serif; font-weight:600; font-size:13.5px;
+    padding:10px 14px; border-radius:7px; border:1px solid transparent; cursor:pointer;
+    transition:transform .05s ease, opacity .15s ease;
+  }
+  .btn:active{ transform:translateY(1px); }
+  .btn:disabled{ opacity:.4; cursor:not-allowed; }
+  .btn-primary{ background:var(--accent); color:#fff; }
+  .btn-primary:hover:not(:disabled){ background:var(--accent-dark); }
+  .btn-stop{ background:#fff; color:var(--danger); border-color:var(--danger); }
+  .btn-ghost{ background:#fff; color:var(--muted); border-color:var(--line); }
+  .btn-ghost:hover{ color:var(--ink); border-color:var(--faint); }
+  .btnrow{ display:flex; gap:8px; flex-wrap:wrap; }
+
+  /* ---- stage ---- */
+  .stage{ padding:18px; display:flex; flex-direction:column; gap:16px; }
+
+  .scope{
+    background:var(--scope-bg); border-radius:8px; padding:14px 18px;
+    display:grid; grid-template-columns:repeat(3,1fr); gap:12px;
+    font-family:'IBM Plex Mono', monospace;
+  }
+  .scope .seg .k{ color:#6B7A8D; font-size:10.5px; letter-spacing:.12em; text-transform:uppercase; }
+  .scope .seg .v{ color:var(--scope-fg); font-size:19px; font-weight:600; margin-top:3px; text-shadow:0 0 8px rgba(94,234,212,.35); }
+  .scope .seg.status .v{ color:var(--accent2); text-shadow:0 0 8px rgba(245,158,11,.35); font-size:15px; }
+
+  .chartbox{ position:relative; height:320px; }
+  .chartbox.small{ height:150px; }
+  .chart-title{ font-size:12px; font-weight:600; color:var(--muted); margin-bottom:4px; font-family:'IBM Plex Mono', monospace; letter-spacing:.04em; }
+
+  .footer-note{
+    font-size:12px; color:var(--faint); line-height:1.6; border-top:1px dashed var(--line);
+    padding-top:14px; margin-top:2px;
+  }
+  .footer-note b{ color:var(--muted); }
+</style>
+</head>
+<body>
+<div class="app">
+
+  <div class="hero">
+    <div class="eyebrow">NEURAL NETWORK LAB</div>
+    <h1>Function Approximator</h1>
+    <p class="sub">A small feed-forward network — <code>1 → H → H → 1</code>, tanh hidden layers, same shape as your PyTorch <code>model</code> class — learns to trace a function of your choosing. Change the knobs, hit train, and watch the orange curve chase the grey one.</p>
+  </div>
+
+  <div class="layout">
+
+    <!-- CONTROLS -->
+    <aside class="panel controls">
+
+      <div class="csection">
+        <div class="clabel">Function</div>
+        <div class="field">
+          <label>Preset</label>
+          <select id="preset">
+            <option value="">— pick one —</option>
+            <option value="sin(x)">sin(x)</option>
+            <option value="sin(x)+0.3*cos(3*x)">sin(x) + 0.3·cos(3x)</option>
+            <option value="x^2/40">x² / 40</option>
+            <option value="exp(-x^2/8)">exp(-x²/8)</option>
+            <option value="sin(x)*exp(-x^2/40)">sin(x)·exp(-x²/40)</option>
+            <option value="exp(-x^2+sin(x))*cos(1/x)">your original (tricky)</option>
+          </select>
+        </div>
+        <div class="field">
+          <label>f(x) =</label>
+          <input type="text" id="fnInput" value="exp(-x^2+sin(x))*cos(1/x)">
+          <p class="hint">Standard math syntax: sin, cos, exp, sqrt, log, ^ or ** for powers.</p>
+          <p class="err" id="fnErr"></p>
+        </div>
+        <div class="row2">
+          <div class="field">
+            <label>x min</label>
+            <input type="number" id="xMin" value="-20">
+          </div>
+          <div class="field">
+            <label>x max</label>
+            <input type="number" id="xMax" value="20">
+          </div>
+        </div>
+        <div class="field">
+          <label>Sample points <span class="val" id="nPointsVal">150</span></label>
+          <input type="range" id="nPoints" min="50" max="300" step="10" value="150">
+          <p class="hint">How many (x, f(x)) pairs the network sees during training.</p>
+        </div>
+      </div>
+
+      <div class="csection">
+        <div class="clabel">Network</div>
+        <div class="field">
+          <label>Hidden units per layer <span class="val" id="hiddenVal">32</span></label>
+          <input type="range" id="hidden" min="4" max="64" step="2" value="32">
+          <p class="hint">Width of each hidden layer. More units = more capacity, slower steps.</p>
+        </div>
+        <div class="field">
+          <label>Learning rate</label>
+          <select id="lr">
+            <option value="0.001">0.001</option>
+            <option value="0.003">0.003</option>
+            <option value="0.01" selected>0.01</option>
+            <option value="0.03">0.03</option>
+            <option value="0.1">0.1</option>
+          </select>
+          <p class="hint">Size of each weight update. Too high diverges, too low crawls.</p>
+        </div>
+        <div class="field">
+          <label>Optimizer</label>
+          <select id="optimizer">
+            <option value="sgd">SGD</option>
+            <option value="momentum">SGD + Momentum</option>
+            <option value="adam" selected>Adam</option>
+          </select>
+          <p class="hint">Adam adapts its own step size per weight; plain SGD takes the same size step every time.</p>
+        </div>
+        <div class="field">
+          <label>Loss</label>
+          <select id="lossType">
+            <option value="mae" selected>L1 (MAE)</option>
+            <option value="mse">L2 (MSE)</option>
+          </select>
+          <p class="hint">L1 weighs every error equally; L2 punishes big misses much harder.</p>
+        </div>
+      </div>
+
+      <div class="csection">
+        <div class="clabel">Training</div>
+        <div class="field">
+          <label>Epochs <span class="val" id="epochsVal">3000</span></label>
+          <input type="range" id="epochs" min="100" max="5000" step="100" value="3000">
+          <p class="hint">Passes over the data. Everything runs in your browser, so big H × epochs = slower.</p>
+        </div>
+        <div class="btnrow">
+          <button class="btn btn-primary" id="trainBtn">▶ Train</button>
+          <button class="btn btn-stop" id="stopBtn" disabled>■ Stop</button>
+          <button class="btn btn-ghost" id="resetBtn">⟲ Reset weights</button>
+        </div>
+      </div>
+
+    </aside>
+
+    <!-- STAGE -->
+    <main class="panel stage">
+
+      <div class="scope">
+        <div class="seg">
+          <div class="k">Epoch</div>
+          <div class="v" id="scopeEpoch">0 / 0</div>
+        </div>
+        <div class="seg">
+          <div class="k">Loss (≈ real scale)</div>
+          <div class="v" id="scopeLoss">—</div>
+        </div>
+        <div class="seg status">
+          <div class="k">Status</div>
+          <div class="v" id="scopeStatus">idle</div>
+        </div>
+      </div>
+
+      <div>
+        <div class="chart-title">TRUE FUNCTION vs NETWORK PREDICTION</div>
+        <div class="chartbox"><canvas id="fnChart"></canvas></div>
+      </div>
+
+      <div>
+        <div class="chart-title">LOSS OVER TRAINING</div>
+        <div class="chartbox small"><canvas id="lossChart"></canvas></div>
+      </div>
+
+      <p class="footer-note">
+        <b>How it maps to your script:</b> <code>layer1</code> = 1→H linear, <code>layer2</code> = H→H linear, both followed by <code>tanh</code>, then <code>layer3</code> = H→1 linear (no activation) — identical to your <code>model</code> class. Training here uses full-batch gradient descent with manually-derived backprop (no autograd), so every update you see is the same chain rule your <code>loss.backward()</code> runs, just written out by hand.
+      </p>
+
+    </main>
+  </div>
+</div>
+
+<script>
+(function(){
+  "use strict";
+
+  // ---------- DOM ----------
+  const el = id => document.getElementById(id);
+  const fnInput = el('fnInput'), preset = el('preset'), fnErr = el('fnErr');
+  const xMinI = el('xMin'), xMaxI = el('xMax');
+  const nPointsI = el('nPoints'), nPointsVal = el('nPointsVal');
+  const hiddenI = el('hidden'), hiddenVal = el('hiddenVal');
+  const lrI = el('lr'), optimizerI = el('optimizer'), lossTypeI = el('lossType');
+  const epochsI = el('epochs'), epochsVal = el('epochsVal');
+  const trainBtn = el('trainBtn'), stopBtn = el('stopBtn'), resetBtn = el('resetBtn');
+  const scopeEpoch = el('scopeEpoch'), scopeLoss = el('scopeLoss'), scopeStatus = el('scopeStatus');
+
+  nPointsI.oninput = () => nPointsVal.textContent = nPointsI.value;
+  hiddenI.oninput = () => hiddenVal.textContent = hiddenI.value;
+  epochsI.oninput = () => epochsVal.textContent = epochsI.value;
+
+  preset.onchange = () => { if(preset.value){ fnInput.value = preset.value; } };
+
+  // ---------- state ----------
+  let model = null;
+  let optState = null;
+  let builtH = null;
+  let running = false;
+  let currentEpoch = 0;
+  let lossHistory = [];
+
+  let dataset = null; // {xRaw, yRawPlot, xnTrain, ynTrain, xScale info}
+
+  // ---------- math helpers ----------
+  function xavier(fanIn, fanOut, size){
+    const limit = Math.sqrt(6 / (fanIn + fanOut));
+    const arr = new Float64Array(size);
+    for(let i=0;i<size;i++) arr[i] = (Math.random()*2-1)*limit;
+    return arr;
+  }
+
+  function buildModel(H){
+    return {
+      W1: xavier(1,H,H), b1: new Float64Array(H),
+      W2: xavier(H,H,H*H), b2: new Float64Array(H),
+      W3: xavier(H,1,H), b3: new Float64Array(1)
+    };
+  }
+
+  function buildOptState(H){
+    const shapes = {W1:H, b1:H, W2:H*H, b2:H, W3:H, b3:1};
+    const vel={}, m={}, v={};
+    for(const k in shapes){ vel[k]=new Float64Array(shapes[k]); m[k]=new Float64Array(shapes[k]); v[k]=new Float64Array(shapes[k]); }
+    return {vel,m,v,t:0};
+  }
+
+  function forwardBatch(model,H,xn){
+    const N = xn.length;
+    const a1 = new Float64Array(N*H);
+    const a2 = new Float64Array(N*H);
+    const yhat = new Float64Array(N);
+    for(let n=0;n<N;n++){
+      const xv = xn[n];
+      for(let h=0;h<H;h++){
+        const z = model.W1[h]*xv + model.b1[h];
+        a1[n*H+h] = Math.tanh(z);
+      }
+      for(let k=0;k<H;k++){
+        let s = model.b2[k];
+        for(let h=0;h<H;h++) s += model.W2[k*H+h]*a1[n*H+h];
+        a2[n*H+k] = Math.tanh(s);
+      }
+      let out = model.b3[0];
+      for(let h=0;h<H;h++) out += model.W3[h]*a2[n*H+h];
+      yhat[n] = out;
+    }
+    return {a1,a2,yhat};
+  }
+
+  function backwardBatch(model,H,xn,yn,a1,a2,yhat,lossType){
+    const N = xn.length;
+    const dW1=new Float64Array(H), db1=new Float64Array(H);
+    const dW2=new Float64Array(H*H), db2=new Float64Array(H);
+    const dW3=new Float64Array(H), db3=new Float64Array(1);
+    const dY=new Float64Array(N);
+    let lossSum=0;
+
+    for(let n=0;n<N;n++){
+      const diff = yhat[n]-yn[n];
+      if(lossType==='mse'){
+        lossSum += diff*diff;
+        dY[n] = (2*diff)/N;
+      } else {
+        lossSum += Math.abs(diff);
+        dY[n] = (diff>0?1:(diff<0?-1:0))/N;
+      }
+    }
+    const loss = lossSum/N;
+
+    const dA2 = new Float64Array(N*H);
+    for(let n=0;n<N;n++){
+      const dy = dY[n];
+      db3[0] += dy;
+      for(let h=0;h<H;h++){
+        dW3[h] += dy*a2[n*H+h];
+        dA2[n*H+h] = dy*model.W3[h];
+      }
+    }
+
+    const dZ2 = new Float64Array(N*H);
+    for(let n=0;n<N;n++){
+      for(let k=0;k<H;k++){
+        const a2v = a2[n*H+k];
+        const dz = dA2[n*H+k]*(1-a2v*a2v);
+        dZ2[n*H+k] = dz;
+        db2[k] += dz;
+      }
+    }
+
+    const dA1 = new Float64Array(N*H);
+    for(let n=0;n<N;n++){
+      for(let k=0;k<H;k++){
+        const dz = dZ2[n*H+k];
+        if(dz===0) continue;
+        for(let h=0;h<H;h++){
+          dW2[k*H+h] += dz*a1[n*H+h];
+          dA1[n*H+h] += dz*model.W2[k*H+h];
+        }
+      }
+    }
+
+    for(let n=0;n<N;n++){
+      const xv = xn[n];
+      for(let h=0;h<H;h++){
+        const a1v = a1[n*H+h];
+        const dz1 = dA1[n*H+h]*(1-a1v*a1v);
+        dW1[h] += dz1*xv;
+        db1[h] += dz1;
+      }
+    }
+
+    return {loss, grads:{dW1,db1,dW2,db2,dW3,db3}};
+  }
+
+  function applyOptimizer(model, grads, optState, optType, lr, t){
+    const pairs = [['W1','dW1'],['b1','db1'],['W2','dW2'],['b2','db2'],['W3','dW3'],['b3','db3']];
+    for(const [pname,gname] of pairs){
+      const param = model[pname], grad = grads[gname];
+      if(optType==='sgd'){
+        for(let i=0;i<param.length;i++) param[i] -= lr*grad[i];
+      } else if(optType==='momentum'){
+        const vel = optState.vel[pname];
+        for(let i=0;i<param.length;i++){
+          vel[i] = 0.9*vel[i] - lr*grad[i];
+          param[i] += vel[i];
+        }
+      } else {
+        const m = optState.m[pname], v = optState.v[pname];
+        const b1=0.9, b2=0.999, eps=1e-8;
+        for(let i=0;i<param.length;i++){
+          m[i] = b1*m[i] + (1-b1)*grad[i];
+          v[i] = b2*v[i] + (1-b2)*grad[i]*grad[i];
+          const mhat = m[i]/(1-Math.pow(b1,t));
+          const vhat = v[i]/(1-Math.pow(b2,t));
+          param[i] -= lr*mhat/(Math.sqrt(vhat)+eps);
+        }
+      }
+    }
+  }
+
+  // ---------- function parsing / dataset ----------
+  function evalAt(compiled, val){
+    try{
+      const r = compiled.evaluate({x: val});
+      if(typeof r !== 'number' || !isFinite(r)) return null;
+      return r;
+    }catch(e){ return null; }
+  }
+
+  function buildDataset(){
+    const raw = fnInput.value.trim();
+    const exprStr = raw.replace(/\*\*/g, '^');
+    let compiled;
+    try{
+      compiled = math.compile(exprStr);
+      // quick sanity test
+      compiled.evaluate({x:1});
+    }catch(e){
+      fnErr.style.display='block';
+      fnErr.textContent = 'Could not parse f(x): ' + e.message;
+      return null;
+    }
+    fnErr.style.display='none';
+
+    const xMin = parseFloat(xMinI.value), xMax = parseFloat(xMaxI.value);
+    if(!isFinite(xMin) || !isFinite(xMax) || xMin >= xMax){
+      fnErr.style.display='block';
+      fnErr.textContent = 'x min must be less than x max.';
+      return null;
+    }
+    const N = parseInt(nPointsI.value,10);
+
+    const xRaw = new Float64Array(N);
+    const yRawPlot = new Array(N); // may contain null for gaps
+    const xTrainList = [], yTrainList = [];
+
+    for(let i=0;i<N;i++){
+      const x = xMin + (xMax-xMin)*i/(N-1);
+      xRaw[i] = x;
+      const y = evalAt(compiled, x);
+      yRawPlot[i] = y;
+      if(y !== null){ xTrainList.push(x); yTrainList.push(y); }
+    }
+
+    if(xTrainList.length < 5){
+      fnErr.style.display='block';
+      fnErr.textContent = 'Too few valid points in this range (function is undefined almost everywhere here).';
+      return null;
+    }
+
+    const xMid = (xMin+xMax)/2, xHalf = (xMax-xMin)/2;
+    let yAbsMax = 1e-6;
+    for(const y of yTrainList) yAbsMax = Math.max(yAbsMax, Math.abs(y));
+
+    const xnTrain = new Float64Array(xTrainList.length);
+    const ynTrain = new Float64Array(xTrainList.length);
+    for(let i=0;i<xTrainList.length;i++){
+      xnTrain[i] = (xTrainList[i]-xMid)/xHalf;
+      ynTrain[i] = yTrainList[i]/yAbsMax;
+    }
+
+    return {compiled, xRaw, yRawPlot, xnTrain, ynTrain, xMid, xHalf, yAbsMax};
+  }
+
+  function predictOverRange(){
+    if(!model || !dataset) return [];
+    const H = builtH;
+    const xn = new Float64Array(dataset.xRaw.length);
+    for(let i=0;i<dataset.xRaw.length;i++) xn[i] = (dataset.xRaw[i]-dataset.xMid)/dataset.xHalf;
+    const {yhat} = forwardBatch(model,H,xn);
+    const out = new Array(dataset.xRaw.length);
+    for(let i=0;i<dataset.xRaw.length;i++) out[i] = {x: dataset.xRaw[i], y: yhat[i]*dataset.yAbsMax};
+    return out;
+  }
+
+  // ---------- charts ----------
+  const fnCtx = el('fnChart').getContext('2d');
+  const lossCtx = el('lossChart').getContext('2d');
+
+  const fnChart = new Chart(fnCtx, {
+    type: 'line',
+    data: {
+      datasets: [
+        { label:'True function', data:[], borderColor:'#5B6472', borderWidth:1.75, borderDash:[4,3], pointRadius:0, spanGaps:false, tension:0.1 },
+        { label:'Network prediction', data:[], borderColor:'#0D9488', backgroundColor:'rgba(13,148,136,0.08)', borderWidth:2.25, pointRadius:0, tension:0.15, fill:false }
+      ]
+    },
+    options: {
+      responsive:true, maintainAspectRatio:false, animation:false,
+      parsing:false,
+      scales:{
+        x:{ type:'linear', title:{display:true,text:'x',font:{family:"IBM Plex Mono"}}, grid:{color:'#E5E9EF'} },
+        y:{ title:{display:true,text:'f(x)',font:{family:"IBM Plex Mono"}}, grid:{color:'#E5E9EF'} }
+      },
+      plugins:{ legend:{ position:'top', labels:{ font:{family:"Inter", size:12} } } },
+      interaction:{ mode:'nearest', intersect:false }
+    }
+  });
+
+  const lossChart = new Chart(lossCtx, {
+    type:'line',
+    data:{ datasets:[{ label:'Loss', data:[], borderColor:'#F59E0B', backgroundColor:'rgba(245,158,11,0.08)', borderWidth:2, pointRadius:0, tension:0.1, fill:true }] },
+    options:{
+      responsive:true, maintainAspectRatio:false, animation:false,
+      parsing:false,
+      scales:{
+        x:{ type:'linear', title:{display:true,text:'epoch',font:{family:"IBM Plex Mono"}}, grid:{color:'#E5E9EF'} },
+        y:{ title:{display:true,text:'loss',font:{family:"IBM Plex Mono"}}, grid:{color:'#E5E9EF'} }
+      },
+      plugins:{ legend:{ display:false } }
+    }
+  });
+
+  function updateFnChart(){
+    fnChart.data.datasets[0].data = dataset.xRaw.map((x,i)=>({x, y: dataset.yRawPlot[i]}));
+    fnChart.data.datasets[1].data = predictOverRange();
+    fnChart.update('none');
+  }
+  function updateLossChart(){
+    lossChart.data.datasets[0].data = lossHistory;
+    lossChart.update('none');
+  }
+
+  // ---------- training loop ----------
+  function trainStep(lossType, lr, optType){
+    const H = builtH;
+    const {a1,a2,yhat} = forwardBatch(model,H,dataset.xnTrain);
+    const {loss, grads} = backwardBatch(model,H,dataset.xnTrain,dataset.ynTrain,a1,a2,yhat,lossType);
+    optState.t += 1;
+    applyOptimizer(model,grads,optState,optType,lr,optState.t);
+    return loss;
+  }
+
+  function scaledLoss(rawLoss, lossType){
+    return lossType==='mse' ? rawLoss*dataset.yAbsMax*dataset.yAbsMax : rawLoss*dataset.yAbsMax;
+  }
+
+  function setButtons(){
+    trainBtn.disabled = running;
+    stopBtn.disabled = !running;
+    resetBtn.disabled = running;
+  }
+
+  async function trainLoop(){
+    const epochsTotal = parseInt(epochsI.value,10);
+    const lossType = lossTypeI.value;
+    const lr = parseFloat(lrI.value);
+    const optType = optimizerI.value;
+    const chunk = 10;
+
+    running = true; setButtons();
+    scopeStatus.textContent = 'training…';
+
+    while(running && currentEpoch < epochsTotal){
+      let lastLoss = 0;
+      for(let c=0; c<chunk && currentEpoch<epochsTotal; c++){
+        lastLoss = trainStep(lossType, lr, optType);
+        currentEpoch++;
+      }
+      const disp = scaledLoss(lastLoss, lossType);
+      lossHistory.push({x: currentEpoch, y: disp});
+      scopeEpoch.textContent = currentEpoch + ' / ' + epochsTotal;
+      scopeLoss.textContent = disp.toFixed(6);
+      updateFnChart();
+      updateLossChart();
+      await new Promise(r => requestAnimationFrame(r));
+    }
+
+    running = false; setButtons();
+    scopeStatus.textContent = currentEpoch >= epochsTotal ? 'done' : 'stopped';
+  }
+
+  function ensureModel(){
+    const H = parseInt(hiddenI.value,10);
+    if(!model || builtH !== H){
+      model = buildModel(H);
+      optState = buildOptState(H);
+      builtH = H;
+      currentEpoch = 0;
+      lossHistory = [];
+    }
+  }
+
+  trainBtn.onclick = () => {
+    if(running) return;
+    const ds = buildDataset();
+    if(!ds) return;
+    dataset = ds;
+    ensureModel();
+    const epochsTotal = parseInt(epochsI.value,10);
+    if(currentEpoch >= epochsTotal){ currentEpoch = 0; lossHistory = []; }
+    updateFnChart();
+    trainLoop();
+  };
+
+  stopBtn.onclick = () => { running = false; };
+
+  resetBtn.onclick = () => {
+    if(running) return;
+    const H = parseInt(hiddenI.value,10);
+    model = buildModel(H);
+    optState = buildOptState(H);
+    builtH = H;
+    currentEpoch = 0;
+    lossHistory = [];
+    scopeEpoch.textContent = '0 / ' + epochsI.value;
+    scopeLoss.textContent = '—';
+    scopeStatus.textContent = 'idle';
+    const ds = buildDataset();
+    if(ds){ dataset = ds; updateFnChart(); updateLossChart(); }
+  };
+
+  // initial render
+  (function init(){
+    const ds = buildDataset();
+    if(ds){
+      dataset = ds;
+      ensureModel();
+      updateFnChart();
+      scopeEpoch.textContent = '0 / ' + epochsI.value;
+    }
+  })();
+
+})();
+</script>
+</body>
+</html>
