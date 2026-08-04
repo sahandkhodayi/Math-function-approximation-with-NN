@@ -22,7 +22,7 @@ def make_data(func,start = -20 , end = 20 , step=100 ):
 
     return X, Y 
 
-f = tokenaztion("x**2")
+f = tokenaztion("exp(-x**2+sin(x))*cos(1/x)")
 
 X , Y = make_data(f)
 # converting np arr  ----> torch tensors
