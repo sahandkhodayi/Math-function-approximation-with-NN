@@ -185,7 +185,9 @@ class MainWindow(QMainWindow):
         self.ax1.legend(); self.ax1.grid()
 
         self.line_loss, = self.ax2.plot([], [], color="orange")
-        self.ax2.grid(); self.ax2.set_xlabel("epoch"); self.ax2.set_ylabel("loss")
+        self.ax2.grid()
+        self.ax2.set_xlabel("epoch")
+        self.ax2.set_ylabel("loss")
 
         self.on_reset()
 
@@ -211,7 +213,8 @@ class MainWindow(QMainWindow):
         self.y_train = y_train
 
         self.line_true.set_data(X, Y)
-        self.ax1.relim(); self.ax1.autoscale_view()
+        self.ax1.relim()
+        self.ax1.autoscale_view()
         return True
 
     def on_reset(self):
