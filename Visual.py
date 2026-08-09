@@ -47,11 +47,13 @@ def final_graph(X, Y, y_predict, func_name=None):
     plt.show()
 
 
-def animated_graph(X, Y, snapshots, interval=50, save_path=None, func_name=None):
+def animated_graph(X, Y, snapshots, interval=50, save_path=None, func_name=None, show=True):
     """
     snapshots: list of (epoch, y_pred_numpy) tuples captured during training.
     X, Y here can be scaled or denormalized -- just make sure the y values
     in `snapshots` are on the same scale as Y.
+    show: set False for CLI runs where you just want the saved file, not a
+          blocking window.
     """
     X = np.asarray(X).squeeze()
     Y = np.asarray(Y).squeeze()
@@ -86,7 +88,10 @@ def animated_graph(X, Y, snapshots, interval=50, save_path=None, func_name=None)
         ani.save(save_path, writer="pillow")
         print(f"Saved animation to {save_path}")
 
-    plt.show()
+    if show:
+        plt.show()
+    else:
+        plt.close(fig)
     return ani
 
 

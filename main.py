@@ -3,7 +3,7 @@ from sklearn.model_selection import train_test_split
 from torch import nn
 from Model import model
 from Datasets import make_data
-from Visual import final_graph
+from Visual import final_graph, animated_graph
 from Trainer import training_phase
 import numpy as np
 
@@ -36,8 +36,12 @@ optim = torch.optim.Adam(params=model.parameters(), lr=0.001)
 
 epochs = 5000
 
-history, _ = training_phase(model=model, epouch=epochs,loss_func= loss_func,
-                            optim= optim, X_train=X_train,X_test=X_test,y_test=y_test,y_train=y_train)
+# x_plot=x_tensor makes training_phase grab a full-range prediction snapshot
+# every `capture_every` epochs, so we can replay how the fit evolved.
+history, snapshots = training_phase(
+    model, epochs, loss_func, optim, X_train, y_train,X_test,y_test,
+    x_plot=x_tensor, capture_every=50
+)
 
 model.eval()
 with torch.inference_mode():
@@ -48,5 +52,9 @@ print(f"Final test loss: {test_loss:.6f}")
 
 # denormalize back to the function's real scale for a meaningful plot
 y_predict = y_predict_scaled.squeeze().numpy() * Y_max
+denorm_snapshots = [(epoch, y * Y_max) for epoch, y in snapshots]
 
 final_graph(X, Y, y_predict, func_name=FUNC)
+
+# Replays how the fit evolved as an inline animated window
+animated_graph(X, Y, denorm_snapshots, interval=50, func_name=FUNC)
