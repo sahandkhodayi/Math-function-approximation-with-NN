@@ -31,4 +31,3 @@ class model(nn.Module):
         self.layer1.reset_parameters()
         self.layer2.reset_parameters()
         self.layer3.reset_parameters()
-        
