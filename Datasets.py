@@ -11,7 +11,7 @@ def tokenaztion(Token_func):
     return math_function
 
 
-def make_data(func,start = -20 , end = 20 , step=100 ):
+def make_data(func,start = -100 , end = 100, step=100 ):
 
     X=np.linspace(start,end,step)
     tokenized_func=tokenaztion(func)

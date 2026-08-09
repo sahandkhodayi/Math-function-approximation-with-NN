@@ -11,7 +11,7 @@ class model(nn.Module):
         self.layer1=nn.Linear(1,Hidden_layer)
         self.layer2=nn.Linear(Hidden_layer,Hidden_layer)
         self.layer3=nn.Linear(Hidden_layer,Output)
-        self.non_linear=nn.Sigmoid()
+        self.non_linear=nn.Tanh()
 
 
     def forward(self , x:torch.tensor):
