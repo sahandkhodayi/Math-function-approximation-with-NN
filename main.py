@@ -7,6 +7,36 @@ from Visual import final_graph, animated_graph
 from Trainer import training_phase
 import numpy as np
 
+print(r"""                 _   _       _   _      _                      _    
+                | | | |     | \ | |    | |                    | |   
+ _ __ ___   __ _| |_| |__   |  \| | ___| |___      _____  _ __| | __
+| '_ ` _ \ / _` | __| '_ \  | . ` |/ _ \ __\ \ /\ / / _ \| '__| |/ /
+| | | | | | (_| | |_| | | | | |\  |  __/ |_ \ V  V / (_) | |  |   < 
+|_| |_| |_|\__,_|\__|_| |_| \_| \_/\___|\__| \_/\_/ \___/|_|  |_|\_\
+                                                                    
+                                                                    """)
+
+print("--------------------------------------------------------------------------------")
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
 FUNC = "sin(5*x)"      # <-- change this to whatever function you're testing
 START, END, POINTS = -10, 10, 2000
 
