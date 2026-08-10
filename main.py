@@ -24,20 +24,7 @@ print("-------------------------------------------------------------------------
 
 
 
-
-
-
-
-
-
-
-
-
-
-
-
-
-FUNC = "sin(5*x)"      # <-- change this to whatever function you're testing
+FUNC=str(input(" inpout your math function to guess ( please use x as equtions symbol !!)"))     # <-- change this to whatever function you're testing
 START, END, POINTS = -10, 10, 2000
 
 model = model(num_frequencies=10)   # bump this up for higher-frequency functions
