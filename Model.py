@@ -8,10 +8,7 @@ class model(nn.Module):
         super().__init__()
         self.num_frequencies = num_frequencies
 
-        # raw x, plus sin/cos of x at several frequencies -> gives the
-        # network a much easier time representing fast oscillations
-        # (plain MLPs are biased toward learning low-frequency shapes,
-        # this is the standard fix: "Fourier feature" input embedding)
+
         input_dim = 1 + 2 * num_frequencies
 
         self.layer1 = nn.Linear(input_dim, Hidden_layer)

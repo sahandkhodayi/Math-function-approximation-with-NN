@@ -16,7 +16,16 @@ def training_phase(model, epouch, loss_func, optim, X_train, y_train,X_test,y_te
     """
     history = []
     snapshots = []
-
+    print(r""" ______         _      _                  ___  __               
+/_  __/______ _(_)__  (_)__  ___ _       / _ \/ /  ___ ____ ___ 
+ / / / __/ _ `/ / _ \/ / _ \/ _ `/      / ___/ _ \/ _ `(_-</ -_)
+/_/ /_/  \_,_/_/_//_/_/_//_/\_, /      /_/  /_//_/\_,_/___/\__/ 
+                           /___/                                
+""")
+        
+    
+    
+    
     if x_plot is not None:
         model.eval()
         with torch.inference_mode():
@@ -39,9 +48,13 @@ def training_phase(model, epouch, loss_func, optim, X_train, y_train,X_test,y_te
 
         history.append(loss.item())
 
+
         if epuch % 1000 == 0:
-            print(f"Epoch: {epuch} |Train  Loss: {loss.item():.6f}")
-            print(f"Epoch: {epuch} | Test Loss: {test_loss.item():.6f}")
+            print("=================================================")
+            print(f"-----------------epouch:{epuch}-----------------")
+            
+            print(f"            Train  Loss: {loss.item():.6f}")
+            print(f"            Test Loss: {test_loss.item():.6f}")
 
         
         
