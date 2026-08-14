@@ -212,7 +212,7 @@ python main.py
 For a simple function such as:
 
 ```text
-exp(x**3+sin(2*x))/x
+sinx(x)/x
 ```
 
 the model receives training samples generated from the function.
