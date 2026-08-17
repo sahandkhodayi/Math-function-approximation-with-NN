@@ -1,5 +1,5 @@
 # 🧠 Math Network
-
+** docs will be updated in new V 1.0.1
 A neural network for **approximating mathematical functions using PyTorch**.
 
 Math Network takes a mathematical function, generates training data from it, and trains a Multi-Layer Perceptron (MLP) to learn the relationship between `x` and `f(x)`.
